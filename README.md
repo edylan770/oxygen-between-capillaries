@@ -3,7 +3,7 @@
 A boundary value model of oxygen supply and consumption in living tissue.
 MATH 685 (Numerical Analysis) final project, George Mason University, Fall 2026.
 
-**Dylan Evans** · Mentor: Dr. Padmanabhan Seshaiyer
+**Dylan Evans** · Professor: Dr. Padmanabhan Seshaiyer
 
 **[Open the slides (PDF)](Final_Presentation.pdf)**
 
