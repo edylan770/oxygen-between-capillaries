@@ -1,0 +1,16 @@
+Theorem 1, bounds: 400 random models, violations of 0 < C < C0: 0
+    smallest C/C0 seen 3.720e-28, largest interior C/C0 seen 0.999997
+Theorem 1, uniqueness: 75 solves by scipy from 3 different guesses; largest relative difference from FD = 1.5e-06
+Theorem 2, ordering: C rises pointwise as the linear share rises; violations in 200 random models: 0
+Theorem 2, parameter directions: wrong-direction cases in 200 random models: {'L': 0, 'k': 0, 'Vmax': 0, 'Km': 0, 'D (v=0)': 0}
+Theorem 3, sandwich: violations in 400 random models: lower 0, upper 0
+Theorem 3, L_max bracket: violations in 60 random models: 0 (L_max sits 0%-100% of the way across the bracket)
+Baseline: R0 = 24.5098 uM/s, lam = 0.01566 1/um, phi = lam L = 2.348 at L = 150
+    at L = 150:  15.533 <= C_min <= 28.212 uM   (MM 16.469, combined 23.485, linear 28.212)
+    L_max bracket for C* = 13.4 uM:  154.6 <= L_max <= 254.4 um
+Theorem 4: 120 random models with h|v|/(2D) <= 1: discrete bound violations 0, error-bound violations 0
+    observed error / theoretical bound: largest 0.115, median 4.9e-03
+Theorem 4(c), Newton from C = 0: converged in all 314 nonlinear models; iterations median 7, max 14; largest downward move of any iterate = 3.2e-13 of C0
+    baseline MM at L = 150: Newton from C = 0 takes 8 iterations, no step halving
+    baseline MM at L = 300: Newton from C = 0 takes 9 iterations, no step halving
+runtime 17.8 s

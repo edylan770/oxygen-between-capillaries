@@ -1,0 +1,52 @@
+MATH 685 final project results  (D = 2000 um^2/s, C0 = 50 uM, Vmax = 25 uM/s, Km = 1 uM, k (matched) = 0.4902 1/s, cutoff = 13.4 uM)
+== Verification
+  linear, Pe = 0: FD max errors 1.00e-02 2.51e-03 6.28e-04 1.57e-04 3.93e-05; observed orders 2.00 2.00 2.00 2.00
+  linear, Pe = 5: FD max errors 2.87e-02 7.15e-03 1.79e-03 4.47e-04 1.12e-04; observed orders 2.01 2.00 2.00 2.00
+  linear shooting (2 shots + interpolation): slope -0.6462670353 vs exact -0.6462670353; max error 4.5e-13
+  combined, L = 150: Newton 4 iterations, step sizes 3e+01 1e-01 6e-06 4e-12; C_min FD 23.4854, shooting 23.4854 (5 secant its)
+  Michaelis-Menten, L = 150: Newton 4 iterations, step sizes 3e+01 6e-01 1e-03 3e-09; C_min FD 16.4694, shooting 16.4694 (5 secant its)
+  largest spacing, linear: secant 254.4090 um (6 its) vs closed form (2/lam) arccosh(C0/Ccrit) = 254.4080 um
+== Q1/Q2: mechanism (same uptake at C0; theta = linear share)
+  theta = 0.0: C_min(L=150) = 16.469 uM, largest spacing for C >= 13.4 uM:  157.3 um
+  theta = 0.1: C_min(L=150) = 18.115 uM, largest spacing for C >= 13.4 uM:  162.3 um
+  theta = 0.2: C_min(L=150) = 19.629 uM, largest spacing for C >= 13.4 uM:  167.7 um
+  theta = 0.3: C_min(L=150) = 21.021 uM, largest spacing for C >= 13.4 uM:  173.8 um
+  theta = 0.4: C_min(L=150) = 22.303 uM, largest spacing for C >= 13.4 uM:  180.6 um
+  theta = 0.5: C_min(L=150) = 23.485 uM, largest spacing for C >= 13.4 uM:  188.3 um
+  theta = 0.6: C_min(L=150) = 24.578 uM, largest spacing for C >= 13.4 uM:  197.2 um
+  theta = 0.7: C_min(L=150) = 25.589 uM, largest spacing for C >= 13.4 uM:  207.6 um
+  theta = 0.8: C_min(L=150) = 26.527 uM, largest spacing for C >= 13.4 uM:  219.9 um
+  theta = 0.9: C_min(L=150) = 27.399 uM, largest spacing for C >= 13.4 uM:  235.1 um
+  theta = 1.0: C_min(L=150) = 28.212 uM, largest spacing for C >= 13.4 uM:  254.4 um
+== Q3: halve / double each parameter (combined model, L = 150 um)
+  baseline C_min = 23.485 uM
+  D     halved ->   7.782 uM   doubled ->  34.988 uM
+  k     halved ->  27.589 uM   doubled ->  17.602 uM
+  Vmax  halved ->  30.016 uM   doubled ->  11.060 uM
+  Km    halved ->  23.247 uM   doubled ->  23.927 uM
+  L     halved ->  41.974 uM   doubled ->   0.190 uM
+  check of the L^2/D scaling: C_min(2D, L) = 34.987565, C_min(D, L/sqrt2) = 34.987565
+  rule of thumb (pure MM, zero order): C_min ~ C0 - Vmax L^2/(8D) = 14.84 uM at L = 150 (FD: 16.47)
+== Q4: largest spacing
+  Michaelis–Menten  largest spacing for C >= 13.4 uM: 157.3 um (half of it = distance to the capillary 78.7 um); for C >= 1 uM: 202.0 um
+  combined (50/50)  largest spacing for C >= 13.4 uM: 188.3 um (half of it = distance to the capillary 94.1 um); for C >= 1 uM: 262.7 um
+  linear            largest spacing for C >= 13.4 uM: 254.4 um (half of it = distance to the capillary 127.2 um); for C >= 1 uM: 588.3 um
+  zero-order estimate for MM, C_min = 0: sqrt(8 D C0 / Vmax) = 178.9 um
+  MM with Vmax = 12.50 uM/s: largest spacing for C >= 13.4 uM = 222.5 um
+  MM with Vmax = 6.25 uM/s: largest spacing for C >= 13.4 uM = 314.6 um
+== Transport term (Pe = v L / D)
+  Pe =  0.0 (v =   0.00 um/s): linear (exact) min at x/L = 0.500, C_min = 28.212; MM (FD) min at x/L = 0.500, C_min = 16.469
+  Pe =  1.0 (v =  13.33 um/s): linear (exact) min at x/L = 0.538, C_min = 28.358; MM (FD) min at x/L = 0.541, C_min = 16.887
+  Pe =  2.0 (v =  26.67 um/s): linear (exact) min at x/L = 0.575, C_min = 28.775; MM (FD) min at x/L = 0.580, C_min = 18.053
+  Pe =  5.0 (v =  66.67 um/s): linear (exact) min at x/L = 0.667, C_min = 31.052; MM (FD) min at x/L = 0.676, C_min = 23.699
+  Pe = 10.0 (v = 133.33 um/s): linear (exact) min at x/L = 0.762, C_min = 35.205; MM (FD) min at x/L = 0.769, C_min = 31.652
+  realistic interstitial flow v = 0.1 um/s (Pe = 0.0075): linear min at x/L = 0.5003, C_min = 28.2125 (no flow: 0.5000, 28.2125)
+      MM: C_min = 16.4694 (no flow 16.4694)
+  realistic interstitial flow v = 2.0 um/s (Pe = 0.1500): linear min at x/L = 0.5057, C_min = 28.2158 (no flow: 0.5000, 28.2125)
+      MM: C_min = 16.4789 (no flow 16.4694)
+== Numerical lessons
+  oscillation demo (Pe = 200, N = 40, cell Peclet h v/(2D) = 2.50): exact min 7.419, central min -10.320, upwind min 8.530
+  shooting max error vs Pe: Pe 0: 4.5e-13, Pe 5: 7.9e-12, Pe 10: 9.5e-11, Pe 15: 9.5e-09, Pe 20: 7.9e-08, Pe 25: 3.4e-05, Pe 30: 3.9e-03, Pe 35: 1.3e+00, Pe 40: 1.5e+01
+  finite differences (N = 400) max error vs Pe: 3.9e-05, 1.1e-04, 3.7e-04, 6.3e-04, 9.0e-04, 1.2e-03, 1.4e-03, 1.7e-03, 2.0e-03
+  Newton, MM with L = 300 um: plain converged = False after 60 its; damped converged = True in 62 its (324 halvings), min C = 0.0032
+runtime 3.7 s
