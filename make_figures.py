@@ -1,9 +1,9 @@
-# MATH 685 Final Project: every number and figure used in the presentation.
-# Run from this folder:   python make_figures.py
-# Saves figures/*.png and results.txt (the numbers quoted on the slides).
+# MATH 685 Final Project: all the results and figures
+# Run it from this folder:   python make_figures.py
+# It saves the plots in figures/ and the numbers in results.txt (these are the numbers on the slides).
 #
-# Models compared (all with the SAME uptake at the capillary wall, R(C0) = 24.5 uM/s,
-# so differences come from the mechanism, not from the amount consumed):
+# The three uptake models I compare. They all use the same amount of oxygen at the capillary
+# wall, R(C0) = 24.5 uM/s, so any difference comes from the shape of R(C):
 #     MM    Michaelis-Menten     k = 0,              Vmax = 25 uM/s
 #     LIN   linear               k = 0.49 1/s,       Vmax = 0
 #     COMB  combined (50/50)     k = 0.245 1/s,      Vmax = 12.5 uM/s
@@ -32,21 +32,22 @@ LIN = dict(k=bvp.K_MATCH, Vmax=0.0)
 
 
 def mix(theta):
-    """A share theta of the uptake at C0 is linear, the rest is Michaelis-Menten."""
+    """Combined model: a fraction theta of the uptake at C0 is linear and the rest is Michaelis-Menten."""
     return dict(k=theta * bvp.K_MATCH, Vmax=(1 - theta) * bvp.VMAX)
 
 
 COMB = mix(0.5)
 MODELS = [("Michaelis–Menten", MM), ("combined (50/50)", COMB), ("linear", LIN)]
 L_BASE = 150.0                       # baseline capillary spacing, um
-C_CRIT = 10 * bvp.UM_PER_MMHG        # 10 mmHg, a commonly used hypoxia cutoff (13.4 uM)
+C_CRIT = 10 * bvp.UM_PER_MMHG        # 10 mmHg (13.4 uM), a common cutoff for hypoxia
 
-# ---------------- figure style (reference data-viz palette, light mode) ----------------
+# ---------------- colors and fonts for the plots ----------------
 BLUE, ORANGE, AQUA, RED = "#2a78d6", "#eb6834", "#1baf7a", "#e34948"
 INK, INK2, MUTED, GRID, AXIS = "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
-RAMP = ["#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#0d366b"]       # ordered: light -> dark
-MODEL_COLORS = [BLUE, ORANGE, AQUA]                                 # MM, COMB, LIN everywhere
+RAMP = ["#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#0d366b"]       # blues from light to dark (for increasing Pe)
+MODEL_COLORS = [BLUE, ORANGE, AQUA]                                 # MM, COMB, LIN have the same color in every figure
 
+# Segoe UI if it is installed, otherwise matplotlib's default font
 family = "Segoe UI" if any(f.name == "Segoe UI" for f in font_manager.fontManager.ttflist) else "DejaVu Sans"
 plt.rcParams.update({
     "font.family": family, "mathtext.fontset": "dejavusans",
@@ -73,14 +74,12 @@ def save(fig, name):
     plt.close(fig)
 
 
-# =====================================================================================
-# 1. Setup figure: the tissue between two capillaries
-# =====================================================================================
+# ---------------- figure 1: the setup, tissue between two capillaries ----------------
 def fig_setup():
     x, C, _ = bvp.solve_fd(L_BASE, **MM)
     xm, cm = bvp.minimum(x, C)
     fig, ax = plt.subplots(figsize=(8.6, 4.4))
-    w = 9
+    w = 9                                # width of each capillary in the picture, um
     ax.axvspan(0, L_BASE, color="#f4f3ef", lw=0)
     for a in (-w, L_BASE):
         ax.axvspan(a, a + w, color=RED, lw=0)
@@ -109,9 +108,7 @@ def fig_setup():
     save(fig, "fig1_setup.png")
 
 
-# =====================================================================================
-# 2. Uptake laws
-# =====================================================================================
+# ---------------- figure 2: the three uptake laws ----------------
 def fig_uptake():
     c = np.linspace(0, 56, 800)
     fig, ax = plt.subplots(figsize=(7.4, 4.4))
@@ -131,13 +128,12 @@ def fig_uptake():
     save(fig, "fig2_uptake.png")
 
 
-# =====================================================================================
-# 3. Verification: exact solutions, order of accuracy, Newton, shooting
-# =====================================================================================
+# ---------------- checking the solvers: exact solutions, order of accuracy, Newton, shooting ----------------
 def verification():
     report("== Verification")
     out = {}
     Ns = [25, 50, 100, 200, 400]
+    # linear uptake has an exact solution, so I can measure the error and the order directly
     for Pe in [0.0, 5.0]:
         v = Pe * bvp.D / L_BASE
         errs = []
@@ -148,6 +144,7 @@ def verification():
         out[Pe] = errs
         report("  linear, Pe = %g: FD max errors %s; observed orders %s"
                % (Pe, " ".join("%.2e" % e for e in errs), " ".join("%.2f" % r for r in rates)))
+    # exact slope C'(0) for linear uptake with no flow, to compare with shooting
     lam = math.sqrt(bvp.K_MATCH / bvp.D)
     s_exact = -bvp.C0 * lam * math.tanh(lam * L_BASE / 2)
     s_shoot = bvp.shoot_linear(L_BASE, **LIN)
@@ -155,6 +152,7 @@ def verification():
     xs = np.linspace(0, L_BASE, len(path))
     report("  linear shooting (2 shots + interpolation): slope %.10f vs exact %.10f; max error %.1e"
            % (s_shoot, s_exact, np.max(np.abs(path - bvp.exact_linear(xs, L_BASE)))))
+    # the nonlinear models: Newton (finite differences) against secant shooting
     newton = {}
     for name, m in [("combined", COMB), ("Michaelis-Menten", MM)]:
         x, C, info = bvp.solve_fd(L_BASE, **m)
@@ -164,6 +162,7 @@ def verification():
         report("  %s, L = 150: Newton %d iterations, step sizes %s; C_min FD %.4f, shooting %.4f (%d secant its)"
                % (name, info["iterations"], " ".join("%.0e" % t for t in info["steps"]),
                   bvp.minimum(x, C)[1], cmin_shoot, its))
+    # for linear uptake the largest spacing has a closed form, so the secant search can be checked
     Lm, its = bvp.max_spacing(C_CRIT, **LIN)
     report("  largest spacing, linear: secant %.4f um (%d its) vs closed form (2/lam) arccosh(C0/Ccrit) = %.4f um"
            % (Lm, its, 2 / lam * math.acosh(bvp.C0 / C_CRIT)))
@@ -198,7 +197,7 @@ def verification():
 
 
 def fig_shooting():
-    """Two shots that miss on either side, and the interpolated slope that hits C(L) = C0."""
+    """Picture of shooting: two guessed slopes that miss on either side, and the interpolated slope that hits C(L) = C0."""
     s1, s2 = -0.5, -1.0
     s_star = bvp.shoot_linear(L_BASE, s1, s2, **LIN)
     fig, ax = plt.subplots(figsize=(7.4, 4.4))
@@ -219,12 +218,10 @@ def fig_shooting():
     save(fig, "fig4_shooting.png")
 
 
-# =====================================================================================
-# 4. Q1 + Q2: consumption mechanism
-# =====================================================================================
+# ---------------- Q1 and Q2: how much the uptake law matters ----------------
 def mechanisms():
     report("== Q1/Q2: mechanism (same uptake at C0; theta = linear share)")
-    thetas = np.linspace(0, 1, 11)
+    thetas = np.linspace(0, 1, 11)       # theta = 0 is pure Michaelis-Menten, theta = 1 is pure linear
     cm, Lm = [], []
     for th in thetas:
         m = mix(th)
@@ -264,9 +261,7 @@ def mechanisms():
     return thetas, cm, Lm
 
 
-# =====================================================================================
-# 5. Q3: parameters (combined model, L = 150): halve and double each one
-# =====================================================================================
+# ---------------- Q3: halve and double each parameter (combined model, L = 150) ----------------
 def parameters():
     report("== Q3: halve / double each parameter (combined model, L = 150 um)")
     base = bvp.cmin(L_BASE, **COMB)
@@ -274,7 +269,7 @@ def parameters():
     rows = []
     for name in ["D", "k", "Vmax", "Km", "L"]:
         vals = []
-        for f in (0.5, 2.0):
+        for f in (0.5, 2.0):            # halve it, then double it
             kw = dict(COMB)
             L = L_BASE
             if name == "D":
@@ -290,6 +285,7 @@ def parameters():
             vals.append(bvp.cmin(L, **kw))
         rows.append((name, vals[0], vals[1]))
         report("  %-5s halved -> %7.3f uM   doubled -> %7.3f uM" % (name, vals[0], vals[1]))
+    # with v = 0, C_min only depends on L^2/D, so doubling D should be the same as dividing L by sqrt(2)
     a = bvp.cmin(L_BASE, D=2 * bvp.D, **COMB)
     b = bvp.cmin(L_BASE / math.sqrt(2), **COMB)
     report("  check of the L^2/D scaling: C_min(2D, L) = %.6f, C_min(D, L/sqrt2) = %.6f" % (a, b))
@@ -322,9 +318,7 @@ def parameters():
     return base, rows
 
 
-# =====================================================================================
-# 6. Q4: largest capillary spacing
-# =====================================================================================
+# ---------------- Q4: the largest capillary spacing ----------------
 def spacing():
     report("== Q4: largest spacing")
     Ls = np.arange(20.0, 321.0, 5.0)
@@ -345,7 +339,7 @@ def spacing():
 
     fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.4))
     ax = axs[0]
-    places = [((-6, -6), "right", "top"), ((6, 6), "left", "bottom"), ((-6, -6), "right", "top")]  # off the curves
+    places = [((-6, -6), "right", "top"), ((6, 6), "left", "bottom"), ((-6, -6), "right", "top")]  # where each label goes, so it doesn't sit on a curve
     for (name, m), col, cv, (off, ha, va) in zip(MODELS, MODEL_COLORS, curves, places):
         ax.plot(Ls, cv, color=col, label=name)
         Lm = bvp.max_spacing(C_CRIT, **m)[0]
@@ -371,9 +365,7 @@ def spacing():
     save(fig, "fig7_spacing.png")
 
 
-# =====================================================================================
-# 7. Directional transport (flow) term
-# =====================================================================================
+# ---------------- the flow term v C' ----------------
 def transport():
     report("== Transport term (Pe = v L / D)")
     for Pe in [0.0, 1.0, 2.0, 5.0, 10.0]:
@@ -383,6 +375,7 @@ def transport():
         xm, cm_ = bvp.minimum(x, C)
         report("  Pe = %4.1f (v = %6.2f um/s): linear (exact) min at x/L = %.3f, C_min = %.3f; "
                "MM (FD) min at x/L = %.3f, C_min = %.3f" % (Pe, v, xs / L_BASE, cs, xm / L_BASE, cm_))
+    # measured interstitial flow speeds are about 0.1 to 2 um/s
     for v in [0.1, 2.0]:
         xs, cs = bvp.exact_linear_min(L_BASE, v=v)
         report("  realistic interstitial flow v = %.1f um/s (Pe = %.4f): linear min at x/L = %.4f, C_min = %.4f "
@@ -397,7 +390,7 @@ def transport():
         ax.plot(x, bvp.exact_linear(x, L_BASE, v=v), color=col, label="Pe = %g" % Pe)
         xs, cs = bvp.exact_linear_min(L_BASE, v=v)
         ax.plot([xs], [cs], "o", color=col, mec="white", mew=1.2, zorder=5)
-    ax.plot([L_BASE / 2, L_BASE / 2], [0, 44], color=MUTED, ls=":", lw=1.2)      # stops below the arrow
+    ax.plot([L_BASE / 2, L_BASE / 2], [0, 44], color=MUTED, ls=":", lw=1.2)      # dotted line at L/2, stopped below the arrow
     ax.text(L_BASE / 2 + 1.5, 1.0, "L/2", ha="left", va="bottom", fontsize=11, color=INK2)
     ax.annotate("", (98, 46.5), (52, 46.5), arrowprops=dict(arrowstyle="-|>", color=INK2, lw=1.3))
     ax.text(75, 48, "flow direction", ha="center", va="bottom", fontsize=11, color=INK2)
@@ -422,11 +415,10 @@ def transport():
     save(fig, "fig8_transport.png")
 
 
-# =====================================================================================
-# 8. Numerical lessons: oscillations, shooting breakdown, damped Newton
-# =====================================================================================
+# ---------------- what goes wrong numerically: oscillations, shooting error, Newton ----------------
 def numerics():
     report("== Numerical lessons")
+    # strong flow on a coarse grid, where central differences oscillate (cell Peclet number > 1)
     Pe, Da, N = 200.0, 2.0, 40
     v = Pe * bvp.D / L_BASE
     k = Da * v / L_BASE
@@ -437,6 +429,7 @@ def numerics():
     hcell = v * (L_BASE / N) / (2 * bvp.D)
     report("  oscillation demo (Pe = %g, N = %d, cell Peclet h v/(2D) = %.2f): exact min %.3f, central min %.3f, upwind min %.3f"
            % (Pe, N, hcell, ce.min(), cc.min(), cu.min()))
+    # shooting error against Pe, with finite differences for comparison
     Pes = [0, 5, 10, 15, 20, 25, 30, 35, 40]
     e_shoot, e_fd = [], []
     for P in Pes:
@@ -449,11 +442,13 @@ def numerics():
         e_fd.append(np.max(np.abs(C - bvp.exact_linear(x, L_BASE, v=vv))))
     report("  shooting max error vs Pe: " + ", ".join("Pe %g: %.1e" % (P, e) for P, e in zip(Pes, e_shoot)))
     report("  finite differences (N = 400) max error vs Pe: " + ", ".join("%.1e" % e for e in e_fd))
+    # Newton at L = 300, where the middle of the tissue almost runs out of oxygen: plain vs. step halving
     _, _, plain = bvp.solve_fd(300.0, damped=False, maxit=60, **MM)
     _, Cd, damp = bvp.solve_fd(300.0, **MM)
     report("  Newton, MM with L = 300 um: plain converged = %s after %d its; damped converged = %s in %d its (%d halvings), min C = %.4f"
            % (plain["converged"], plain["iterations"], damp["converged"], damp["iterations"], damp["halvings"], Cd.min()))
 
+    # the three panels, drawn together in fig9 and one at a time in fig9a, fig9b, fig9c
     def panel_wiggles(ax):
         ax.plot(xe / L_BASE, ce / bvp.C0, color=INK, lw=1.4, label="exact")
         ax.plot(xc / L_BASE, cc / bvp.C0, "o-", color=ORANGE, lw=1.6, ms=5, label="central differences")
@@ -494,7 +489,7 @@ def numerics():
         save(fig, name)
 
 
-# =====================================================================================
+# ---------------- run everything ----------------
 if __name__ == "__main__":
     report("MATH 685 final project results  (D = %g um^2/s, C0 = %g uM, Vmax = %g uM/s, Km = %g uM, "
            "k (matched) = %.4f 1/s, cutoff = %.1f uM)" % (bvp.D, bvp.C0, bvp.VMAX, bvp.KM, bvp.K_MATCH, C_CRIT))
